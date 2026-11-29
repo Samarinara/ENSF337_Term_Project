@@ -21,7 +21,7 @@ const string DEFAULT_PASSENGER_FILE = "passengers.txt";
 
 // Waits for the user to press Return.
 void pressReturn() {
-    cout << "\n<<< Press Return to Continue>>>>";
+    cout << "<<< Press Return to Continue>>>>";
     string line;
     getline(cin, line);
 }
@@ -58,7 +58,7 @@ void displayTitle() {
     cout << "Version: 1.0"
          << "\nTerm Project - Flight Management Program in C++"
          << "\nProduced by: Sam Katevatis, Mahmood Muntasir and Elijah Black Kettle"
-         << "\nYear: 2026\n";
+         << "\nYear: 2026\n\n";
     pressReturn();
 }
 
@@ -136,7 +136,7 @@ void addPassenger(Airline& airline, Flight& flight) {
 
     if (flight.addPassenger(Passenger(id, first, last, phone, row, seat)))
         cout << "Passenger " << first << " " << last << " was added to flight "
-             << flight.getFlightCode() << " in seat " << row << seat << ".\n";
+             << flight.getFlightCode() << ".\n";
     else
         cout << "Passenger could not be added.\n";
 }
@@ -203,6 +203,7 @@ int main(int argc, char* argv[]) {
         switch (choice) {
             case 1:
                 airline.displayFlights();
+                cout << endl;
                 pressReturn();
                 break;
             case 2: {
@@ -210,6 +211,7 @@ int main(int argc, char* argv[]) {
                 Flight* found = selectFlight(airline);
                 if (found != nullptr)
                     selected = found;
+                cout << endl;
                 pressReturn();
                 break;
             }
@@ -218,16 +220,21 @@ int main(int argc, char* argv[]) {
             case 5:
             case 6:
                 // Options 3 to 6 all need a selected flight.
-                if (selected == nullptr)
+                if (selected == nullptr) {
                     cout << "Please select a flight first (option 2).\n";
-                else if (choice == 3)
+                } else if (choice == 3) {
                     selected->displaySeatMap();
-                else if (choice == 4)
+                    cout << endl;
+                } else if (choice == 4) {
                     showPassengers(*selected);
-                else if (choice == 5)
+                } else if (choice == 5) {
+                    // As in the sample run, the menu comes straight back
+                    // after adding, without a "Press Return" pause.
                     addPassenger(airline, *selected);
-                else
+                    break;
+                } else {
                     removePassenger(*selected);
+                }
                 pressReturn();
                 break;
             case 7:
@@ -238,7 +245,7 @@ int main(int argc, char* argv[]) {
                 cout << "Program terminated.\n";
                 break;
             default:
-                cout << "Invalid choice. Please enter a number from 1 to 8.\n";
+                cout << "Invalid choice. Please enter a number from 1 to 8.\n\n";
                 pressReturn();
         }
     }

@@ -20,7 +20,7 @@ Without `make`: `g++ -std=c++17 -Wall -o project *.cpp`
 
 1. Display all flights (numbered, with rows and seats per row)
 2. Select a flight by its number from option 1
-3. Display the selected flight's seat map (`X` = occupied)
+3. Display the selected flight's seat map (`-` = available, `X` = occupied)
 4. Display the selected flight's passengers
 5. Add a new passenger to the selected flight
 6. Remove a passenger from the selected flight by id
