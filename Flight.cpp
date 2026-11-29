@@ -9,8 +9,9 @@ Flight::Flight(std::string code, std::string orig, std::string dest,
 }
 
 void Flight::displaySeatMap() const {
+    // '-' = available seat, 'X' = occupied seat.
     std::vector<std::vector<char>> seat_map(
-        number_of_rows, std::vector<char>(seats_per_row, ' '));
+        number_of_rows, std::vector<char>(seats_per_row, '-'));
 
     for (const Passenger& passenger : passengers) {
         if (isValidSeat(passenger.getSeatRow(), passenger.getSeatLetter())) {
@@ -19,32 +20,24 @@ void Flight::displaySeatMap() const {
         }
     }
 
-    std::string border = "    +";
-    for (int seat = 0; seat < seats_per_row; seat++) {
-        border += "---+";
-    }
+    std::cout << "Aircraft Seat Map\n";
 
-    std::cout << "Aircraft Seat Map for flight " << flight_code
-              << " (" << origin << " to " << destination << ")\n\n";
-
-    // Column letters.
+    // Column letters, lined up over the seats below.
     std::cout << "    ";
     for (int seat = 0; seat < seats_per_row; seat++) {
-        std::cout << "  " << static_cast<char>('A' + seat) << " ";
+        std::cout << "   " << static_cast<char>('A' + seat);
     }
-    std::cout << "\n" << border << "\n";
+    std::cout << "\n";
 
     for (int row = 0; row < number_of_rows; row++) {
-        std::cout << std::setw(3) << row + 1 << " |";
+        std::cout << std::setw(4) << row + 1;
 
         for (int seat = 0; seat < seats_per_row; seat++) {
-            std::cout << " " << seat_map[row][seat] << " |";
+            std::cout << "   " << seat_map[row][seat];
         }
 
-        std::cout << "\n" << border << "\n";
+        std::cout << "\n";
     }
-
-    std::cout << "\nX = occupied seat\n";
 }
 
 void Flight::displayPassengers() const {

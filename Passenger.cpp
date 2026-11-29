@@ -40,7 +40,8 @@ void Passenger::print() const {
               << std::setw(13) << first_name
               << std::setw(13) << last_name
               << std::setw(16) << phone_number
-              << std::setw(6)  << seat_row
-              << seat_letter
-              << std::right << std::endl;
+              << std::right
+              << std::setw(3)  << seat_row
+              << std::setw(6)  << seat_letter
+              << std::endl;
 }

@@ -90,24 +90,18 @@ bool Airline::loadData(const std::string& flight_file,
 }
 
 void Airline::displayFlights() const {
-    std::cout << "Here is the list of available flights:\n\n"
-              << std::left
-              << "    " << std::setw(8) << "Flight"
-              << std::setw(12) << "From"
-              << std::setw(12) << "To"
-              << std::setw(6) << "Rows"
-              << "Seats/Row\n"
-              << "    " << std::string(46, '-') << "\n";
+    std::cout << "Here is the list of available flights:\n\n";
 
     int number = 1;
     for (const Flight& flight : flights) {
-        std::cout << std::right << std::setw(2) << number++ << ". "
+        std::cout << std::right << std::setw(4) << number++ << ". "
                   << std::left
                   << std::setw(8) << flight.getFlightCode()
-                  << std::setw(12) << flight.getOrigin()
-                  << std::setw(12) << flight.getDestination()
-                  << std::setw(6) << flight.getNumberOfRows()
-                  << flight.getSeatsPerRow() << "\n";
+                  << std::setw(11) << flight.getOrigin()
+                  << std::setw(13) << flight.getDestination()
+                  << std::right
+                  << std::setw(3) << flight.getNumberOfRows()
+                  << std::setw(6) << flight.getSeatsPerRow() << "\n";
     }
 
     std::cout << std::right;
