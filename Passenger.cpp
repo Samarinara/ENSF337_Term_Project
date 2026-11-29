@@ -1,4 +1,5 @@
 #include "Passenger.h"
+#include <iomanip>
 #include <iostream>
 
 Passenger::Passenger(int id, std::string first, std::string last,
@@ -31,11 +32,15 @@ char Passenger::getSeatLetter() const {
     return seat_letter;
 }
 
+// Prints one row of the passenger table. Column widths match the header
+// printed by Flight::displayPassengers().
 void Passenger::print() const {
-    std::cout << passenger_id << " "
-              << first_name << " "
-              << last_name << " "
-              << phone_number << " "
-              << seat_row << " "
-              << seat_letter << std::endl;
+    std::cout << std::left
+              << std::setw(8)  << passenger_id
+              << std::setw(13) << first_name
+              << std::setw(13) << last_name
+              << std::setw(16) << phone_number
+              << std::setw(6)  << seat_row
+              << seat_letter
+              << std::right << std::endl;
 }

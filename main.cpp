@@ -12,9 +12,10 @@
 
 using namespace std;
 
-// Data files. To use the second input set, change only these two names.
-const string FLIGHT_FILE = "flights.txt";
-const string PASSENGER_FILE = "passengers.txt";
+// Default data files. A different pair can be given on the command line:
+//     ./project flights_test2.txt passengers_test2.txt
+const string DEFAULT_FLIGHT_FILE = "flights.txt";
+const string DEFAULT_PASSENGER_FILE = "passengers.txt";
 
 // ---------- Input helpers ----------
 
@@ -44,7 +45,8 @@ int readInt(const string& prompt) {
 string readWord(const string& prompt) {
     string word;
     cout << prompt;
-    cin >> word;
+    if (!(cin >> word))   // input ended (e.g. Ctrl+D)
+        exit(0);
     cin.ignore(numeric_limits<streamsize>::max(), '\n');
     return word;
 }
@@ -93,83 +95,76 @@ Flight* selectFlight(Airline& airline) {
 }
 
 // Option 4: prints the passenger table for a flight.
-// BACKEND NOTE: Passenger::print() separates fields with single spaces, so
-// rows do not line up under these column headers. Using setw in print()
-// would fix the alignment.
 void showPassengers(const Flight& flight) {
-    const string line(61, '-');
     cout << "Passenger List (Flight: " << flight.getFlightCode()
          << " from " << flight.getOrigin()
-         << " to " << flight.getDestination() << ")\n\n"
-         << "ID      First Name   Last Name    Phone           Row   Seat\n"
-         << line << "\n";
+         << " to " << flight.getDestination() << ")\n\n";
     flight.displayPassengers();
-    cout << line << "\n";
 }
 
 // Option 5: reads a new passenger's details and adds them to the flight.
-// BACKEND NOTE: Flight::addPassenger() does no checking and returns void,
-// so the checks below are done here. Ideally addPassenger() would validate
-// and return a bool. IDs are only checked within this flight because
-// Airline has no way to look through every flight's passengers.
-void addPassenger(Flight& flight) {
+// Each value is checked as soon as it is entered, so the user is not asked
+// for the rest of the details when an earlier one is already invalid.
+void addPassenger(Airline& airline, Flight& flight) {
     int id = readInt("Please enter the passenger id: ");
+    if (id <= 0) {
+        cout << "Passenger id must be a positive number.\n";
+        return;
+    }
+    if (airline.passengerIdExists(id)) {
+        cout << "Passenger id " << id << " is already in use.\n";
+        return;
+    }
+
     string first = readWord("Please enter the passenger first name: ");
     string last = readWord("Please enter the passenger last name: ");
     string phone = readWord("Please enter the passenger phone number: ");
     int row = readInt("Enter the passenger's desired row: ");
     char seat = toupper(readWord("Enter the passenger's desired seat: ")[0]);
 
-    // Seat must exist on this aircraft (rows start at 1, seats start at 'A').
-    char last_seat = 'A' + flight.getSeatsPerRow() - 1;
-    if (row < 1 || row > flight.getNumberOfRows() || seat < 'A' || seat > last_seat) {
-        cout << "Seat " << row << seat << " does not exist on this flight.\n";
+    if (!flight.isValidSeat(row, seat)) {
+        char last_seat = 'A' + flight.getSeatsPerRow() - 1;
+        cout << "Seat " << row << seat << " does not exist on this flight "
+             << "(rows 1-" << flight.getNumberOfRows()
+             << ", seats A-" << last_seat << ").\n";
+        return;
+    }
+    if (flight.isSeatTaken(row, seat)) {
+        cout << "Seat " << row << seat << " is already taken.\n";
         return;
     }
 
-    // ID and seat must not already be used on this flight.
-    for (const Passenger& p : flight.getPassengers()) {
-        if (p.getPassengerId() == id) {
-            cout << "Passenger id " << id << " is already on this flight.\n";
-            return;
-        }
-        if (p.getSeatRow() == row && p.getSeatLetter() == seat) {
-            cout << "Seat " << row << seat << " is already taken.\n";
-            return;
-        }
-    }
-
-    flight.addPassenger(Passenger(id, first, last, phone, row, seat));
-    cout << "Passenger " << first << " " << last
-         << " was added to flight " << flight.getFlightCode() << ".\n";
+    if (flight.addPassenger(Passenger(id, first, last, phone, row, seat)))
+        cout << "Passenger " << first << " " << last << " was added to flight "
+             << flight.getFlightCode() << " in seat " << row << seat << ".\n";
+    else
+        cout << "Passenger could not be added.\n";
 }
 
 // Option 6: removes a passenger from the flight by id.
-// BACKEND NOTE: Flight::removePassenger() returns void, so the passenger is
-// looked up here first to confirm they exist and to get their name.
 void removePassenger(Flight& flight) {
     int id = readInt("Please enter the id of the passenger that needs to be removed: ");
 
-    for (const Passenger& p : flight.getPassengers()) {
-        if (p.getPassengerId() == id) {
-            // Copy the name before removing, since p is erased with it.
-            string name = p.getFirstName() + " " + p.getLastName();
-            flight.removePassenger(id);
-            cout << "\nPassenger " << name << " was successfully removed from flight "
-                 << flight.getFlightCode() << ".\n";
-            return;
-        }
+    const Passenger* p = flight.findPassenger(id);
+    if (p == nullptr) {
+        cout << "\nNo passenger with id " << id << " is on this flight.\n";
+        return;
     }
-    cout << "\nNo passenger with id " << id << " is on this flight.\n";
+
+    // Copy the name before removing, since p is erased with it.
+    string name = p->getFirstName() + " " + p->getLastName();
+    flight.removePassenger(id);
+    cout << "\nPassenger " << name << " was successfully removed from flight "
+         << flight.getFlightCode() << ".\n";
 }
 
 // Option 7: asks for confirmation, then saves all passengers to the file.
-void saveData(Airline& airline) {
-    string answer = readWord("Save the updated passenger data to " + PASSENGER_FILE + "? (Y or N) ");
+void saveData(Airline& airline, const string& passenger_file) {
+    string answer = readWord("Save the updated passenger data to " + passenger_file + "? (Y or N) ");
 
     if (toupper(answer[0]) != 'Y')
         cout << "\nData was not saved.\n";
-    else if (airline.savePassengerData(PASSENGER_FILE))
+    else if (airline.savePassengerData(passenger_file))
         cout << "\nAll passenger data was saved successfully.\n";
     else
         cout << "\nPassenger data could not be saved.\n";
@@ -177,12 +172,23 @@ void saveData(Airline& airline) {
 
 // ---------- Main ----------
 
-int main() {
+int main(int argc, char* argv[]) {
+    string flight_file = DEFAULT_FLIGHT_FILE;
+    string passenger_file = DEFAULT_PASSENGER_FILE;
+
+    if (argc == 3) {
+        flight_file = argv[1];
+        passenger_file = argv[2];
+    } else if (argc != 1) {
+        cerr << "Usage: " << argv[0] << " [flight_file passenger_file]\n";
+        return 1;
+    }
+
     displayTitle();
 
     // Load all flights and passengers from the data files.
     Airline airline("FMAS");
-    if (!airline.loadData(FLIGHT_FILE, PASSENGER_FILE)) {
+    if (!airline.loadData(flight_file, passenger_file)) {
         cout << "Unable to load data. Program terminated.\n";
         return 1;
     }
@@ -196,8 +202,6 @@ int main() {
 
         switch (choice) {
             case 1:
-                // BACKEND NOTE: displayFlights() does not number the flights
-                // or show rows / seats per row like the sample run does.
                 airline.displayFlights();
                 pressReturn();
                 break;
@@ -217,19 +221,17 @@ int main() {
                 if (selected == nullptr)
                     cout << "Please select a flight first (option 2).\n";
                 else if (choice == 3)
-                    // BACKEND NOTE: displaySeatMap() is missing the
-                    // "A B C D" column letters shown in the sample run.
                     selected->displaySeatMap();
                 else if (choice == 4)
                     showPassengers(*selected);
                 else if (choice == 5)
-                    addPassenger(*selected);
+                    addPassenger(airline, *selected);
                 else
                     removePassenger(*selected);
                 pressReturn();
                 break;
             case 7:
-                saveData(airline);
+                saveData(airline, passenger_file);
                 pressReturn();
                 break;
             case 8:
